@@ -29,7 +29,7 @@
       <div class="panel-header">
         <div>
           <h2>Overall Leaderboard</h2>
-          <p class="muted">Final Score = 55% Mixed Production RPS + 15% p95 Tail Latency + 10% Peak Memory (RSS) + 5% Code Conciseness (SLOC) + 15% Gzip Size</p>
+          <p class="muted">Final Score = 50% Mixed Production RPS + 25% Gzip Size + 10% p95 Tail Latency + 10% Peak Memory (RSS) + 5% Code Conciseness (SLOC)</p>
         </div>
         <div class="sort-controls">
           <label for="sort-select">Sort by:</label>
@@ -46,6 +46,7 @@
       <div class="table-wrap">
         <table id="leaderboard-table"></table>
       </div>
+      <p class="muted" style="margin-top:0.65rem;font-size:0.85rem;">Note: <strong>Gzip</strong> — lower byte size is better (compressed HTML + JSON using each server's default compression level).</p>
     </section>
 
     <section class="panel">

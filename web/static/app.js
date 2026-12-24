@@ -135,13 +135,13 @@ function renderAll(report) {
         <th>Entry</th>
         <th>Stack</th>
         <th class="num">Final</th>
-        <th class="num">Mixed RPS (55%)</th>
+        <th class="num">Mixed RPS (50%)</th>
         <th class="num">p50</th>
-        <th class="num">p95 (15%)</th>
+        <th class="num">p95 (10%)</th>
         <th class="num">p99</th>
         <th class="num">Peak RSS (10%)</th>
         <th class="num">SLOC (5%)</th>
-        <th class="num">Gzip (15%)</th>
+        <th class="num">Gzip (25%)</th>
         <th class="num">Avg CPU</th>
         <th class="num">Err %</th>
       </tr>
@@ -181,7 +181,7 @@ function renderAll(report) {
   const charts = [
     {
       title: "Mixed Production Throughput (Higher is Better)",
-      weight: "55%",
+      weight: "50%",
       featured: true,
       list: byRPS,
       pct: (e) => Math.max(3, (e.mixed.rps / maxRps) * 100),
@@ -189,7 +189,7 @@ function renderAll(report) {
     },
     {
       title: "p95 Tail Latency (Lower is Better)",
-      weight: "15%",
+      weight: "10%",
       featured: false,
       list: byP95,
       pct: (e) => Math.max(3, (e.mixed.p95_ms / maxP95) * 100),
@@ -213,7 +213,7 @@ function renderAll(report) {
     },
     {
       title: "Gzip Compression Size — HTML + JSON (Lower is Better)",
-      weight: "15%",
+      weight: "25%",
       featured: false,
       list: byGzip,
       pct: (e) => Math.max(3, ((e.gzip?.total_gzip_bytes || 0) / maxGzip) * 100),

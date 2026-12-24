@@ -33,11 +33,11 @@ PG_DSN_IN_NET = f"postgres://arena:arena@{PG_CONTAINER}:5432/arena?sslmode=disab
 JWT_SECRET = "arena-real-world-jwt-secret-key-2026"
 K6_IMAGE = "grafana/k6:latest"
 
-WEIGHT_RPS = 0.55
-WEIGHT_P95 = 0.15
+WEIGHT_RPS = 0.50
+WEIGHT_P95 = 0.10
 WEIGHT_MEM = 0.10
 WEIGHT_LOC = 0.05
-WEIGHT_GZIP = 0.15
+WEIGHT_GZIP = 0.25
 
 SKIP_DIRS = {"vendor", "target", "node_modules", ".git", "dist", "bin", "build", ".cache"}
 CODE_EXTS = {
@@ -727,7 +727,7 @@ def compute_scores(report: dict[str, Any]) -> None:
 
 def format_leaderboard_table(report: dict[str, Any]) -> str:
     lines = [
-        "| Rank | Entry | Stack | **Final** | **Mixed RPS (55%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (5%)** | **Gzip (15%)** | CPU | Startup |",
+        "| Rank | Entry | Stack | **Final** | **Mixed RPS (50%)** | p50 | **p95 (10%)** | p99 | **Peak RSS (10%)** | **SLOC (5%)** | **Gzip (25%)** | CPU | Startup |",
         "| ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for idx, e in enumerate(report["entries"], 1):
@@ -738,6 +738,8 @@ def format_leaderboard_table(report: dict[str, Any]) -> str:
             f"| **{m['rps']:.0f}/s** | {m['p50_ms']:.2f} ms | **{m['p95_ms']:.2f} ms** | {m['p99_ms']:.2f} ms "
             f"| **{m['peak_rss_mb']:.1f} MB** | {e['code']['total_sloc']} | {gz:,} B | {m['avg_cpu_pct']:.0f}% | {e['startup_ms']:.0f} ms |"
         )
+    lines.append("")
+    lines.append("_Note: **Gzip** — lower byte size is better (compressed HTML + JSON using each server's default compression level)._")
     return "\n".join(lines) + "\n"
 
 
@@ -750,7 +752,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         f"- **Workload:** Unified mixed production traffic (45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote JSON, 10% JWT Account Orders+gzip, 10% JWT ACID Checkout)",
         f"- **Load Generator:** `grafana/k6` ({cfg['connections']} concurrent VUs, {cfg['warmup_sec']:.0f}s warmup + {cfg['duration_sec']:.0f}s measured)",
         f"- **Container Limits:** `{cfg['cpus']}` CPUs, `{cfg['memory']}` RAM (PostgreSQL 17 on tmpfs with `synchronous_commit=on`)",
-        "- **Final Score:** `55% Mixed RPS` + `15% p95 Tail Latency` + `10% Peak RSS Memory` + `5% Lines of Code (SLOC)` + `15% Gzip Size (HTML+JSON)`\n",
+        "- **Final Score:** `50% Mixed RPS` + `10% p95 Tail Latency` + `25% Gzip Size (HTML+JSON)` + `10% Peak RSS Memory` + `5% Lines of Code (SLOC)`\n",
         "## Overall Leaderboard\n",
         format_leaderboard_table(report),
         "## Score Breakdown & Packaging\n",

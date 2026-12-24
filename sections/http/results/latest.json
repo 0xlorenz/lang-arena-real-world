@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T15:40:10Z",
+  "timestamp": "2026-12-24T15:46:24Z",
   "section": "http",
   "mode": "mixed_production_h2_tls",
   "load_generator": "k6",
@@ -11,11 +11,11 @@
     "jwt_acid_checkout": 0.1
   },
   "weights": {
-    "rps": 0.55,
-    "p95": 0.15,
+    "rps": 0.5,
+    "p95": 0.1,
     "memory": 0.1,
     "loc": 0.05,
-    "gzip": 0.15
+    "gzip": 0.25
   },
   "config": {
     "cpus": "4",
@@ -84,7 +84,7 @@
         "loc": 100.0,
         "gzip": 95.36741214057508
       },
-      "final_score": 93.97040533292972,
+      "final_score": 93.50714654698723,
       "gzip": {
         "html_gzip_bytes": 1987,
         "json_gzip_bytes": 1143,
@@ -149,7 +149,7 @@
         "loc": 89.52590959206174,
         "gzip": 77.37169517884914
       },
-      "final_score": 92.83999151420416,
+      "final_score": 91.24577611829892,
       "gzip": {
         "html_gzip_bytes": 2433,
         "json_gzip_bytes": 1425,
@@ -214,7 +214,7 @@
         "loc": 99.50980392156863,
         "gzip": 100.0
       },
-      "final_score": 83.4739564314678,
+      "final_score": 84.78661220647102,
       "gzip": {
         "html_gzip_bytes": 1898,
         "json_gzip_bytes": 1087,
