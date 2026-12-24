@@ -1,19 +1,19 @@
 # lang-arena-real-world — HTTP/2+TLS Real-World Website Leaderboard
 
-- **Updated:** 2026-12-24T15:36:50Z
+- **Updated:** 2026-12-24T15:40:10Z
 - **Transport:** HTTPS with HTTP/2+ (`h2` ALPN verified on every request)
 - **Workload:** Unified mixed production traffic (45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote JSON, 10% JWT Account Orders+gzip, 10% JWT ACID Checkout)
 - **Load Generator:** `grafana/k6` (64 concurrent VUs, 4s warmup + 15s measured)
 - **Container Limits:** `4` CPUs, `1g` RAM (PostgreSQL 17 on tmpfs with `synchronous_commit=on`)
-- **Final Score:** `60% Mixed RPS` + `15% p95 Tail Latency` + `10% Peak RSS Memory` + `10% Lines of Code (SLOC)` + `5% Gzip Size (HTML+JSON)`
+- **Final Score:** `55% Mixed RPS` + `15% p95 Tail Latency` + `10% Peak RSS Memory` + `5% Lines of Code (SLOC)` + `15% Gzip Size (HTML+JSON)`
 
 ## Overall Leaderboard
 
-| Rank | Entry | Stack | **Final** | **Mixed RPS (60%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | **Gzip (5%)** | CPU | Startup |
+| Rank | Entry | Stack | **Final** | **Mixed RPS (55%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (5%)** | **Gzip (15%)** | CPU | Startup |
 | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **94.4** | **6948/s** | 8.75 ms | **19.01 ms** | 24.68 ms | **48.5 MB** | 812 | 3,130 B | 44% | 6 ms |
-| 2 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **94.4** | **6733/s** | 8.58 ms | **21.19 ms** | 29.07 ms | **22.6 MB** | 907 | 3,858 B | 58% | 35 ms |
-| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **82.8** | **6089/s** | 9.77 ms | **22.08 ms** | 28.39 ms | **95.1 MB** | 816 | 2,985 B | 128% | 7 ms |
+| 1 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **94.0** | **6948/s** | 8.75 ms | **19.01 ms** | 24.68 ms | **48.5 MB** | 812 | 3,130 B | 44% | 6 ms |
+| 2 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **92.8** | **6733/s** | 8.58 ms | **21.19 ms** | 29.07 ms | **22.6 MB** | 907 | 3,858 B | 58% | 35 ms |
+| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **83.5** | **6089/s** | 9.77 ms | **22.08 ms** | 28.39 ms | **95.1 MB** | 816 | 2,985 B | 128% | 7 ms |
 
 ## Score Breakdown & Packaging
 

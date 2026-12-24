@@ -20,10 +20,11 @@ Instead of isolated synthetic micro-tests, `wrk` drives all 5 real-world traffic
 
 | Component | Weight | Metric & Normalization |
 | :--- | ---: | :--- |
-| **Throughput** | **65%** | Mixed production traffic RPS (`100 × entry_rps / max_rps`; invalidated if error rate > 0.1%) |
+| **Throughput** | **55%** | Mixed production traffic RPS (`100 × entry_rps / max_rps`; invalidated if error rate > 0.1%) |
 | **Tail Latency** | **15%** | `p95` latency in ms (`100 × min_p95 / entry_p95`, lower is better) |
+| **Gzip Compression Size** | **15%** | Compressed HTML + JSON byte size using server default level (`100 × min_gzip_bytes / entry_gzip_bytes`, lower is better) |
 | **Peak Memory** | **10%** | Peak container RSS in MB (`100 × min_peak_rss / entry_peak_rss`, lower is better) |
-| **Code Conciseness** | **10%** | SLOC excluding libraries, empty lines, comments, and bracket-only lines (`100 × min_sloc / entry_sloc`) |
+| **Code Conciseness** | **5%** | SLOC excluding libraries, empty lines, comments, and bracket-only lines (`100 × min_sloc / entry_sloc`) |
 
 ## Environment Variables
 

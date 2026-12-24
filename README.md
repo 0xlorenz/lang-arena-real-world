@@ -2,7 +2,7 @@
 
 A multi-language benchmark arena focused on **real-world application code** rather than micro-benchmarks or heavily "benchmaxxed" synthetic implementations.
 
-Every entry is Dockerized, runs under fixed CPU and memory limits, passes an automated correctness & security test suite before being timed, and must follow strict section rules (such as using pre-existing, feature-complete libraries rather than hand-rolled protocol parsers). Entries are scored on both **runtime performance (90%)** and **lines of code / conciseness (10%, excluding external libraries)**.
+Every entry is Dockerized, runs under fixed CPU and memory limits, passes an automated correctness & security test suite before being timed, and must follow strict section rules (such as using pre-existing, feature-complete libraries rather than hand-rolled protocol parsers). Entries are scored on **throughput, tail latency, memory, gzip compression size (95%)** and **lines of code / conciseness (5%, excluding external libraries)**.
 
 ## Philosophy
 
@@ -13,18 +13,18 @@ Traditional language benchmarks often reward tricks you would never ship in prod
 - **Pre-existing, feature-complete libraries only** — real HTTP servers, routers, JSON libraries, database drivers/pools, and template engines with layouts & auto-escaping.
 - **Correctness first** — every entry must pass a strict functional, transactional rollback, and XSS-escaping test suite before benchmarking begins.
 - **Reproducible isolation** — every entry runs inside Docker with fixed CPU/memory limits against the same PostgreSQL dataset.
-- **Weighted composite scoring** — individual workloads are scored independently, combined `Query + Template` carries the heaviest performance weight (35%), and conciseness (SLOC, libraries excluded) contributes 10%.
+- **Weighted composite scoring** — unified mixed HTTP/2+TLS traffic scored across throughput (55%), p95 tail latency (15%), gzip compression size (15%), peak RSS memory (10%), and conciseness / SLOC (5%, libraries excluded).
 
 ## HTTP Benchmark Scores
 
 <!-- SCORES:HTTP:START -->
 _Updated 2026-12-24 — Unified mixed production traffic over **HTTPS / HTTP/2** (`4` CPUs, `1g` RAM, 64 concurrent VUs, 15s via `k6`): 45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote, 10% JWT Account Orders, 10% JWT ACID Checkout._
 
-| Rank | Entry | Stack | **Final** | **Mixed RPS (60%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | **Gzip (5%)** | CPU | Startup |
+| Rank | Entry | Stack | **Final** | **Mixed RPS (55%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (5%)** | **Gzip (15%)** | CPU | Startup |
 | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **94.4** | **6948/s** | 8.75 ms | **19.01 ms** | 24.68 ms | **48.5 MB** | 812 | 3,130 B | 44% | 6 ms |
-| 2 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **94.4** | **6733/s** | 8.58 ms | **21.19 ms** | 29.07 ms | **22.6 MB** | 907 | 3,858 B | 58% | 35 ms |
-| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **82.8** | **6089/s** | 9.77 ms | **22.08 ms** | 28.39 ms | **95.1 MB** | 816 | 2,985 B | 128% | 7 ms |
+| 1 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **94.0** | **6948/s** | 8.75 ms | **19.01 ms** | 24.68 ms | **48.5 MB** | 812 | 3,130 B | 44% | 6 ms |
+| 2 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **92.8** | **6733/s** | 8.58 ms | **21.19 ms** | 29.07 ms | **22.6 MB** | 907 | 3,858 B | 58% | 35 ms |
+| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **83.5** | **6089/s** | 9.77 ms | **22.08 ms** | 28.39 ms | **95.1 MB** | 816 | 2,985 B | 128% | 7 ms |
 <!-- SCORES:HTTP:END -->
 
 Full telemetry (latency p50/p95/p99, RSS memory, CPU, SLOC breakdown, and per-entry JSON) is stored in [`sections/http/results/`](sections/http/results/latest.md).
