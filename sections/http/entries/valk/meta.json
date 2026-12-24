@@ -1,0 +1,14 @@
+{
+  "name": "valk",
+  "language": "Valk",
+  "version": "0.12.1",
+  "framework": "valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template",
+  "libraries": {
+    "http": "valk:http + github.com/0xlorenz/valk-web + valk:compress",
+    "json": "valk:json (decode_to + encode_into)",
+    "auth": "github.com/0xlorenz/valk-jwt (HmacVerifier HS256)",
+    "database": "github.com/0xlorenz/valk-postgres (PipelinePool) + github.com/0xlorenz/valk-sql",
+    "templates": "valk:template (Engine with @extend/@block/@yield/@include)"
+  },
+  "author": "0xlorenz"
+}

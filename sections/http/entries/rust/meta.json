@@ -1,0 +1,14 @@
+{
+  "name": "rust",
+  "language": "Rust",
+  "version": "1.97",
+  "framework": "ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama",
+  "libraries": {
+    "http": "ntex 4 (Compress + DefaultHeaders + from_fn)",
+    "json": "serde_json 1",
+    "auth": "jsonwebtoken 9 (HS256)",
+    "database": "tokio-postgres 0.7 (pipelined) + deadpool-postgres 0.14",
+    "templates": "askama 0.12"
+  },
+  "author": "0xlorenz"
+}

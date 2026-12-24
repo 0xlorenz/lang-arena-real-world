@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "name": "valk",
+    "language": "Valk",
+    "version": "0.12.1",
+    "framework": "valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template",
+    "libraries": {
+      "http": "valk:http + github.com/0xlorenz/valk-web + valk:compress",
+      "json": "valk:json (decode_to + encode_into)",
+      "auth": "github.com/0xlorenz/valk-jwt (HmacVerifier HS256)",
+      "database": "github.com/0xlorenz/valk-postgres (PipelinePool) + github.com/0xlorenz/valk-sql",
+      "templates": "valk:template (Engine with @extend/@block/@yield/@include)"
+    },
+    "author": "0xlorenz"
+  },
+  "updated_at": "2026-12-24T14:31:38Z",
+  "config": {
+    "cpus": "4",
+    "memory": "1g",
+    "threads": 4,
+    "connections": 64,
+    "warmup_sec": 4.0,
+    "duration_sec": 15.0
+  },
+  "build_time_sec": 50.289915850851685,
+  "image_size_mb": 87.35862255096436,
+  "startup_ms": 10.294041130691767,
+  "verified": true,
+  "code": {
+    "code_sloc": 719,
+    "template_sloc": 89,
+    "total_sloc": 808,
+    "file_count": 5,
+    "loc_score": 0.0
+  },
+  "mixed": {
+    "requests": 101722,
+    "check_failures": 0,
+    "error_rate": 0.0,
+    "duration_sec": 15.0,
+    "rps": 6776.776718372752,
+    "p50_ms": 9.047282,
+    "p95_ms": 19.121745899999997,
+    "p99_ms": 24.15940515999999,
+    "transfer_mb": 133.37535762786865,
+    "avg_rss_mb": 47.262,
+    "peak_rss_mb": 48.04,
+    "avg_cpu_pct": 67.854
+  },
+  "peak_rss_mb": 48.04,
+  "scores": {},
+  "final_score": 0.0
+}

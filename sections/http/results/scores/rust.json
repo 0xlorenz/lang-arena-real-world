@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "name": "rust",
+    "language": "Rust",
+    "version": "1.97",
+    "framework": "ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama",
+    "libraries": {
+      "http": "ntex 4 (Compress + DefaultHeaders + from_fn)",
+      "json": "serde_json 1",
+      "auth": "jsonwebtoken 9 (HS256)",
+      "database": "tokio-postgres 0.7 (pipelined) + deadpool-postgres 0.14",
+      "templates": "askama 0.12"
+    },
+    "author": "0xlorenz"
+  },
+  "updated_at": "2026-12-24T13:47:22Z",
+  "config": {
+    "cpus": "4",
+    "memory": "1g",
+    "threads": 4,
+    "connections": 64,
+    "warmup_sec": 4.0,
+    "duration_sec": 15.0
+  },
+  "build_time_sec": 50.24132247734815,
+  "image_size_mb": 86.49540996551514,
+  "startup_ms": 30.296760611236095,
+  "verified": true,
+  "code": {
+    "code_sloc": 817,
+    "template_sloc": 89,
+    "total_sloc": 906,
+    "file_count": 5,
+    "loc_score": 0.0
+  },
+  "mixed": {
+    "requests": 110004,
+    "check_failures": 0,
+    "error_rate": 0.0,
+    "duration_sec": 15.0,
+    "rps": 7329.289887949321,
+    "p50_ms": 7.999091,
+    "p95_ms": 19.12751334999999,
+    "p99_ms": 26.844265840000006,
+    "transfer_mb": 167.76808738708496,
+    "avg_rss_mb": 14.931000000000001,
+    "peak_rss_mb": 15.61,
+    "avg_cpu_pct": 60.141
+  },
+  "peak_rss_mb": 15.61,
+  "scores": {},
+  "final_score": 0.0
+}

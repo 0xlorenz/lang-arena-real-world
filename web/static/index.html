@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>lang-arena-real-world — Real-World Benchmark Scores</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>lang-arena-real-world</h1>
+          <p>Real-world mixed production traffic benchmarks — pre-existing feature-complete libraries only</p>
+        </div>
+      </div>
+      <nav id="section-tabs" class="tabs"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="meta-bar" class="meta-bar"></section>
+
+    <section id="hero-cards" class="hero-grid"></section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Overall Leaderboard</h2>
+          <p class="muted">Final Score = 65% Mixed Production RPS + 15% p95 Tail Latency + 10% Peak Memory (RSS) + 10% Code Conciseness (SLOC)</p>
+        </div>
+        <div class="sort-controls">
+          <label for="sort-select">Sort by:</label>
+          <select id="sort-select">
+            <option value="final">Final Score</option>
+            <option value="rps">Highest Mixed RPS</option>
+            <option value="p95">Lowest p95 Latency</option>
+            <option value="peak_rss">Lowest Peak Memory</option>
+            <option value="sloc">Fewest SLOC</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="leaderboard-table"></table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Scoring Pillars Breakdown</h2>
+          <p class="muted">Unified traffic mix running simultaneously: 45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote JSON, 10% JWT Account Orders, 10% JWT ACID Checkout</p>
+        </div>
+      </div>
+      <div id="pillar-charts" class="charts-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Stacks, Middleware &amp; Packaging</h2>
+          <p class="muted">Pre-existing libraries used, cold startup time, Docker image size, and transfer volume</p>
+        </div>
+      </div>
+      <div id="stack-cards" class="stack-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>lang-arena-real-world &middot; Persisted under <code>sections/&lt;section&gt;/results/scores/</code></span>
+      <a href="https://github.com/0xlorenz/lang-arena-real-world" target="_blank" rel="noopener">GitHub: 0xlorenz/lang-arena-real-world</a>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

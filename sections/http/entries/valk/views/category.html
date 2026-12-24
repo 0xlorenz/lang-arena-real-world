@@ -1,0 +1,52 @@
+@extend("layout.html")
+
+@block("title"){{ category_name }} Catalog - Arena Storefront@end
+
+@block("content")
+<section>
+  <h1>{{ category_name }}</h1>
+  <p>{{ category_description }}</p>
+  <div class="cards">
+    <div class="card"><div>Matching Products</div><strong>{{ total_products }}</strong></div>
+    <div class="card"><div>Page Revenue</div><strong>{{ page_revenue_fmt }}</strong></div>
+    <div class="card"><div>Showing</div><strong>{{ product_count }} items</strong></div>
+  </div>
+  <p>
+    Sort:
+    <a href="/categories/{{ category_slug }}?min_price={{ min_price }}&amp;sort=price&amp;page=1&amp;limit={{ limit }}">Price (High-Low)</a> |
+    <a href="/categories/{{ category_slug }}?min_price={{ min_price }}&amp;sort=default&amp;page=1&amp;limit={{ limit }}">Catalog Order</a>
+    &middot; Active: <strong>{{ sort }}</strong>
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Product</th>
+        <th>Merchant</th>
+        <th>Price</th>
+        <th>Stock</th>
+        <th>Units Sold</th>
+        <th>Orders</th>
+        <th>Revenue</th>
+        <th>Rating</th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(products as p)
+      <tr>
+        <td><code>{{ p.sku }}</code></td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.merchant_name }} <span class="badge">{{ p.merchant_tier }} / {{ p.merchant_country }}</span></td>
+        <td>{{ p.price_fmt }}</td>
+        <td>{{ p.stock }}</td>
+        <td>{{ p.units_sold }}</td>
+        <td>{{ p.order_count }}</td>
+        <td>{{ p.revenue_fmt }}</td>
+        <td>{{ p.rating_fmt }} ({{ p.review_count }})</td>
+      </tr>
+      @end
+    </tbody>
+  </table>
+  <p>Page {{ page }} of {{ total_pages }}</p>
+</section>
+@end

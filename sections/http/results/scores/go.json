@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "name": "go",
+    "language": "Go",
+    "version": "1.24",
+    "framework": "net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6",
+    "libraries": {
+      "http": "net/http (stdlib HTTP/2+TLS + ServeMux) + compress/gzip",
+      "json": "github.com/goccy/go-json",
+      "auth": "github.com/golang-jwt/jwt/v5 (HS256)",
+      "database": "github.com/jackc/pgx/v5/pgxpool",
+      "templates": "github.com/CloudyKit/jet/v6"
+    },
+    "author": "0xlorenz"
+  },
+  "updated_at": "2026-12-24T13:44:18Z",
+  "config": {
+    "cpus": "4",
+    "memory": "1g",
+    "threads": 4,
+    "connections": 64,
+    "warmup_sec": 4.0,
+    "duration_sec": 15.0
+  },
+  "build_time_sec": 27.754164001904428,
+  "image_size_mb": 92.4232816696167,
+  "startup_ms": 13.434962835162878,
+  "verified": true,
+  "code": {
+    "code_sloc": 720,
+    "template_sloc": 89,
+    "total_sloc": 809,
+    "file_count": 5,
+    "loc_score": 0.0
+  },
+  "mixed": {
+    "requests": 86414,
+    "check_failures": 0,
+    "error_rate": 0.0,
+    "duration_sec": 15.0,
+    "rps": 5757.4806846295505,
+    "p50_ms": 10.190955,
+    "p95_ms": 23.973767349999992,
+    "p99_ms": 31.355922229999976,
+    "transfer_mb": 104.45014953613281,
+    "avg_rss_mb": 92.13454545454546,
+    "peak_rss_mb": 99.44,
+    "avg_cpu_pct": 109.76
+  },
+  "peak_rss_mb": 99.44,
+  "scores": {},
+  "final_score": 0.0
+}

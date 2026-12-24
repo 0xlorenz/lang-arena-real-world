@@ -1,0 +1,52 @@
+{{ extends "layout.html" }}
+
+{{ block title() }}{{ .CategoryName }} Catalog - Arena Storefront{{ end }}
+
+{{ block body() }}
+<section>
+  <h1>{{ .CategoryName }}</h1>
+  <p>{{ .CategoryDescription }}</p>
+  <div class="cards">
+    <div class="card"><div>Matching Products</div><strong>{{ .TotalProducts }}</strong></div>
+    <div class="card"><div>Page Revenue</div><strong>{{ .PageRevenueFmt }}</strong></div>
+    <div class="card"><div>Showing</div><strong>{{ len(.Products) }} items</strong></div>
+  </div>
+  <p>
+    Sort:
+    <a href="/categories/{{ .CategorySlug }}?min_price={{ .MinPrice }}&amp;sort=price&amp;page=1&amp;limit={{ .Limit }}">Price (High-Low)</a> |
+    <a href="/categories/{{ .CategorySlug }}?min_price={{ .MinPrice }}&amp;sort=default&amp;page=1&amp;limit={{ .Limit }}">Catalog Order</a>
+    &middot; Active: <strong>{{ .Sort }}</strong>
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Product</th>
+        <th>Merchant</th>
+        <th>Price</th>
+        <th>Stock</th>
+        <th>Units Sold</th>
+        <th>Orders</th>
+        <th>Revenue</th>
+        <th>Rating</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range _, p := .Products }}
+      <tr>
+        <td><code>{{ p.SKU }}</code></td>
+        <td>{{ p.Name }}</td>
+        <td>{{ p.MerchantName }} <span class="badge">{{ p.MerchantTier }} / {{ p.MerchantCountry }}</span></td>
+        <td>{{ p.PriceFmt }}</td>
+        <td>{{ p.Stock }}</td>
+        <td>{{ p.UnitsSold }}</td>
+        <td>{{ p.OrderCount }}</td>
+        <td>{{ p.RevenueFmt }}</td>
+        <td>{{ p.RatingFmt }} ({{ p.ReviewCount }})</td>
+      </tr>
+      {{ end }}
+    </tbody>
+  </table>
+  <p>Page {{ .Page }} of {{ .TotalPages }}</p>
+</section>
+{{ end }}

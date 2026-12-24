@@ -1,0 +1,36 @@
+{
+    "name": "arena_http_valk",
+    "use": "0.12.0",
+    "src": "src",
+    "require": {
+        "valk": {
+            "min": "0.12.0"
+        }
+    },
+    "dependencies": {
+        "postgres": {
+            "src": "github.com/0xlorenz/valk-postgres",
+            "version": "0.11.x",
+            "current": "0.11.3",
+            "current_hash": "4514dad44834247eed1c98256ed37347dde610b9"
+        },
+        "sql": {
+            "src": "github.com/0xlorenz/valk-sql",
+            "version": "0.5.x",
+            "current": "0.5.4",
+            "current_hash": "f63420fac30e656758a8e68bb992c7841629a9c1"
+        },
+        "jwt": {
+            "src": "github.com/0xlorenz/valk-jwt",
+            "version": "0.5.x",
+            "current": "0.5.5",
+            "current_hash": "b4aaedaa26fb85bbb81a573dc09ca4757b43e47d"
+        },
+        "web": {
+            "src": "github.com/0xlorenz/valk-web",
+            "version": "0.3.x",
+            "current": "0.3.3",
+            "current_hash": "2be0266d7f6cf0f343b8bec069a2e7c7685e2d8d"
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "go",
+  "language": "Go",
+  "version": "1.24",
+  "framework": "net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6",
+  "libraries": {
+    "http": "net/http (stdlib HTTP/2+TLS + ServeMux) + compress/gzip",
+    "json": "github.com/goccy/go-json",
+    "auth": "github.com/golang-jwt/jwt/v5 (HS256)",
+    "database": "github.com/jackc/pgx/v5/pgxpool",
+    "templates": "github.com/CloudyKit/jet/v6"
+  },
+  "author": "0xlorenz"
+}
