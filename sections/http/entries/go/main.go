@@ -163,6 +163,10 @@ type Server struct {
 
 // --- DTOs ---
 
+type ErrorBody struct {
+	Error string `json:"error"`
+}
+
 type QuoteItemIn struct {
 	SKU            string `json:"sku"`
 	Qty            int64  `json:"qty"`
@@ -384,18 +388,25 @@ func writeMaybeGzip(w http.ResponseWriter, r *http.Request, code int, contentTyp
 }
 
 func writeJSON(w http.ResponseWriter, r *http.Request, code int, v any) {
-	raw, err := gojson.Marshal(v)
-	if err != nil {
+	buf := bufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufPool.Put(buf)
+
+	if err := gojson.NewEncoder(buf).Encode(v); err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(`{"error":"encode failed"}`))
 		return
 	}
+	raw := buf.Bytes()
+	if len(raw) > 0 && raw[len(raw)-1] == '\n' {
+		raw = raw[:len(raw)-1]
+	}
 	writeMaybeGzip(w, r, code, "application/json", raw)
 }
 
 func writeError(w http.ResponseWriter, r *http.Request, code int, msg string) {
-	writeJSON(w, r, code, map[string]string{"error": msg})
+	writeJSON(w, r, code, ErrorBody{Error: msg})
 }
 
 func (s *Server) authenticate(r *http.Request) (int32, bool) {

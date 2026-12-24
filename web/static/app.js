@@ -78,6 +78,7 @@ function sortedEntries(entries, mode) {
     if (mode === "p95") return (a.mixed?.p95_ms || 1e9) - (b.mixed?.p95_ms || 1e9);
     if (mode === "peak_rss") return (a.mixed?.peak_rss_mb || 1e9) - (b.mixed?.peak_rss_mb || 1e9);
     if (mode === "sloc") return (a.code?.total_sloc || 1e9) - (b.code?.total_sloc || 1e9);
+    if (mode === "gzip") return (a.gzip?.total_gzip_bytes || 1e9) - (b.gzip?.total_gzip_bytes || 1e9);
     return b.final_score - a.final_score;
   });
   return copy;
@@ -101,6 +102,7 @@ function renderAll(report) {
   const byP95 = sortedEntries(entries, "p95");
   const byMem = sortedEntries(entries, "peak_rss");
   const bySLOC = sortedEntries(entries, "sloc");
+  const byGzip = sortedEntries(entries, "gzip");
 
   const leader = byFinal[0];
   document.getElementById("hero-cards").innerHTML = `
@@ -133,12 +135,13 @@ function renderAll(report) {
         <th>Entry</th>
         <th>Stack</th>
         <th class="num">Final</th>
-        <th class="num">Mixed RPS (65%)</th>
+        <th class="num">Mixed RPS (60%)</th>
         <th class="num">p50</th>
         <th class="num">p95 (15%)</th>
         <th class="num">p99</th>
         <th class="num">Peak RSS (10%)</th>
         <th class="num">SLOC (10%)</th>
+        <th class="num">Gzip (5%)</th>
         <th class="num">Avg CPU</th>
         <th class="num">Err %</th>
       </tr>
@@ -161,6 +164,7 @@ function renderAll(report) {
           <td class="num">${fmtNum(e.mixed.p99_ms, 2)} ms</td>
           <td class="num"><strong>${fmtNum(e.mixed.peak_rss_mb, 1)} MB</strong></td>
           <td class="num">${e.code.total_sloc}</td>
+          <td class="num">${e.gzip?.total_gzip_bytes ? fmtNum(e.gzip.total_gzip_bytes, 0) + " B" : "—"}</td>
           <td class="num">${fmtNum(e.mixed.avg_cpu_pct, 0)}%</td>
           <td class="num">${fmtNum((e.mixed.error_rate || 0) * 100, 2)}%</td>
         </tr>
@@ -172,11 +176,12 @@ function renderAll(report) {
   const maxP95 = Math.max(...entries.map((e) => e.mixed.p95_ms || 0), 1);
   const maxMem = Math.max(...entries.map((e) => e.mixed.peak_rss_mb || 0), 1);
   const maxSloc = Math.max(...entries.map((e) => e.code.total_sloc || 0), 1);
+  const maxGzip = Math.max(...entries.map((e) => e.gzip?.total_gzip_bytes || 0), 1);
 
   const charts = [
     {
       title: "Mixed Production Throughput (Higher is Better)",
-      weight: "65%",
+      weight: "60%",
       featured: true,
       list: byRPS,
       pct: (e) => Math.max(3, (e.mixed.rps / maxRps) * 100),
@@ -205,6 +210,14 @@ function renderAll(report) {
       list: bySLOC,
       pct: (e) => Math.max(3, (e.code.total_sloc / maxSloc) * 100),
       label: (e) => `${e.code.total_sloc} SLOC (${e.code.code_sloc} code + ${e.code.template_sloc} html · ${fmtNum(e.scores.loc, 1)} pts)`,
+    },
+    {
+      title: "Gzip Compression Size — HTML + JSON (Lower is Better)",
+      weight: "5%",
+      featured: false,
+      list: byGzip,
+      pct: (e) => Math.max(3, ((e.gzip?.total_gzip_bytes || 0) / maxGzip) * 100),
+      label: (e) => `${fmtNum(e.gzip?.total_gzip_bytes || 0, 0)} B (HTML ${fmtNum(e.gzip?.html_gzip_bytes || 0, 0)} B + JSON ${fmtNum(e.gzip?.json_gzip_bytes || 0, 0)} B · ${fmtNum(e.scores.gzip || 0, 1)} pts)`,
     },
   ];
 

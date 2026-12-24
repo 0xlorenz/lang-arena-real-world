@@ -29,5 +29,5 @@ Every entry must use pre-existing, feature-complete libraries (stdlib or public 
 - **HTML auto-escaping is mandatory** and verified against `<script>`, `<USB-C>`, `&`, and `"` payloads.
 - **JWT enforcement is mandatory:** missing, tampered, expired, or `alg: none` tokens on protected routes must return `401 Unauthorized`.
 - **Standard security headers** (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`) and `X-Request-Id` echo must be present on responses.
-- **Gzip compression** must return valid gzip-compressed responses when `Accept-Encoding: gzip` is sent on compressible HTML/JSON payloads.
+- **Gzip compression** must return valid gzip-compressed responses when `Accept-Encoding: gzip` is sent on compressible HTML/JSON payloads, using the HTTP server/library's **default compression level** (do not hand-tune compression levels to trade compression ratio for speed; compressed gzip byte size is measured and scored directly).
 - **Input validation is mandatory** (`400` / `404` on invalid inputs or missing foreign keys).

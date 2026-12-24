@@ -1,4 +1,3 @@
-use valk.compress
 use valk.core
 use valk.http
 use valk.json
@@ -143,8 +142,10 @@ class WorkerCtx {
     pg_pool: postgres.PipelinePool
     tx_pool: sql.Pool
     jwt_verifier: jwt.HmacVerifier
-    sec_headers: web.SecurityHeaders
-    gzip_list: Array[String]
+    hdrs: http.Headers
+    render_buf: ByteBuffer
+    json_buf: ByteBuffer
+    pg_arr_buf: ByteBuffer
     req_seq: uint (0)
 
     static fn create() WorkerCtx {
@@ -180,19 +181,24 @@ class WorkerCtx {
         r.add("GET", "/api/categories/@slug/report", RouteId.category_report)
         r.add("GET", "/categories/@slug", RouteId.category_page)
 
+        let hdrs = http.Headers.new()
+        web.apply_security_headers(hdrs, web.SecurityHeaders {
+            content_type_options: "nosniff"
+            frame_options: "DENY"
+            referrer_policy: "strict-origin-when-cross-origin"
+            strict_transport_security: ""
+        })
+
         return WorkerCtx {
             router: r
             views: engine
             pg_pool: p
             tx_pool: tp
             jwt_verifier: verifier
-            sec_headers: web.SecurityHeaders {
-                content_type_options: "nosniff"
-                frame_options: "DENY"
-                referrer_policy: "strict-origin-when-cross-origin"
-                strict_transport_security: ""
-            }
-            gzip_list: Array[String]{ "gzip" }
+            hdrs: hdrs
+            render_buf: ByteBuffer.new(16384)
+            json_buf: ByteBuffer.new(8192)
+            pg_arr_buf: ByteBuffer.new(256)
         }
     }
 }
@@ -370,48 +376,30 @@ struct CategoryParams {
 
 // --- Middleware & Response Helpers ---
 
-fn build_headers(req: &http.RequestView) http.Headers {
-    let hdrs = http.Headers.new()
-    web.apply_security_headers(hdrs, ctx.sec_headers)
-    let incoming = req.header("x-request-id") ! ""
-    if incoming.length > 0 && incoming.length <= 64 {
-        hdrs.set("X-Request-Id", incoming)
-    } else {
-        ctx.req_seq++
-        hdrs.set("X-Request-Id", "v-" + ctx.req_seq)
-    }
-    return hdrs
+fn extract_request_id(req: &http.RequestView) String {
+    let incoming = req.header_view("x-request-id") ! ""
+    if incoming.length > 0 && incoming.length <= 64 : return incoming.to_string()
+    ctx.req_seq++
+    return "v-%{ctx.req_seq}"
 }
 
-fn send_body_maybe_gzip(req: &http.RequestView, res: http.ResponseWriter, body: local &[u8], code: u16, content_type: local &[u8], hdrs: http.Headers) {
-    if body.length >= 512 {
-        let enc = web.accepts_encoding_view(req, ctx.gzip_list)
-        if isset(enc) && enc == "gzip" {
-            let gz = ByteBuffer.new(body.length / 2 + 64)
-            compress.gzip_into(body, gz, 6) ! {
-                res.send(body, code, content_type, hdrs)
-                return
-            }
-            hdrs.set("Content-Encoding", "gzip")
-            hdrs.set("Vary", "Accept-Encoding")
-            res.send(gz, code, content_type, hdrs)
-            return
-        }
-    }
-    res.send(body, code, content_type, hdrs)
+fn response_headers(req_id: String) http.Headers {
+    ctx.hdrs.set("X-Request-Id", req_id)
+    return ctx.hdrs
 }
 
-fn send_json_resp[T](req: &http.RequestView, res: http.ResponseWriter, data: T, code: u16, hdrs: http.Headers) {
-    let out = ByteBuffer.new(4096)
+fn send_json_resp[T](res: http.ResponseWriter, data: T, code: u16, req_id: String) {
+    let out = ctx.json_buf
+    out.clear()
     json.encode_into(data, out) ! {
-        res.send("{\"error\":\"encode failed\"}", 500, "application/json", hdrs)
+        res.send("{\"error\":\"encode failed\"}", 500, "application/json", response_headers(req_id))
         return
     }
-    send_body_maybe_gzip(req, res, out, code, "application/json", hdrs)
+    res.send(out, code, "application/json", response_headers(req_id))
 }
 
-fn send_error(req: &http.RequestView, res: http.ResponseWriter, code: u16, msg: String, hdrs: http.Headers) {
-    send_json_resp(req, res, ErrorBody { error: msg }, code, hdrs)
+fn send_error(res: http.ResponseWriter, code: u16, msg: String, req_id: String) {
+    send_json_resp(res, ErrorBody { error: msg }, code, req_id)
 }
 
 fn authenticate(req: &http.RequestView) ?int {
@@ -428,19 +416,20 @@ fn format_cents(cents: int) String {
     let abs_val = neg ? -cents : cents
     let dollars = abs_val / 100
     let rem = abs_val % 100
-    let rem_str = rem < 10 ? "0" + rem : "" + rem
-    return (neg ? "-$" : "$") + dollars + "." + rem_str
+    if rem < 10 : return neg ? "-$%{dollars}.0%{rem}" : "$%{dollars}.0%{rem}"
+    return neg ? "-$%{dollars}.%{rem}" : "$%{dollars}.%{rem}"
 }
 
 fn format_pg_int_array(vals: Array[int]) String {
-    let buf = ByteBuffer.new(vals.length * 6 + 2)
+    let buf = ctx.pg_arr_buf
+    buf.clear()
     buf.write_byte('{')
     each vals as v, idx {
         if idx > 0 : buf.write_byte(',')
-        buf.write("" + v)
+        buf.write("%{v}")
     }
     buf.write_byte('}')
-    return buf.into_string()
+    return buf.to_string()
 }
 
 fn query_int(req: &http.RequestView, key: local &[u8], fallback: int) int {
@@ -450,30 +439,40 @@ fn query_int(req: &http.RequestView, key: local &[u8], fallback: int) int {
 
 // --- Handlers ---
 
-fn handle_health(req: &http.RequestView, res: http.ResponseWriter, hdrs: http.Headers) {
-    send_json_resp(req, res, HealthResp { status: "ok" }, 200, hdrs)
+fn handle_health(res: http.ResponseWriter, req_id: String) {
+    send_json_resp(res, HealthResp { status: "ok" }, 200, req_id)
 }
 
-fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], hdrs: http.Headers) {
-    let region = route.param(req.path, "region") ! {
-        send_error(req, res, 400, "invalid region", hdrs)
+fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], req_id: String) {
+    let region_v = route.param_view(req.path, "region") ! {
+        send_error(res, 400, "invalid region", req_id)
         return
     }
     let tax_bps: int = 0
-    if region == "us" : tax_bps = 825
-    else if region == "eu" || region == "uk" : tax_bps = 2000
-    else if region == "jp" : tax_bps = 1000
-    else {
-        send_error(req, res, 400, "invalid region", hdrs)
+    let region = ""
+    if region_v.equals("us") {
+        tax_bps = 825
+        region = "us"
+    } else if region_v.equals("eu") {
+        tax_bps = 2000
+        region = "eu"
+    } else if region_v.equals("uk") {
+        tax_bps = 2000
+        region = "uk"
+    } else if region_v.equals("jp") {
+        tax_bps = 1000
+        region = "jp"
+    } else {
+        send_error(res, 400, "invalid region", req_id)
         return
     }
 
     let payload = json.decode_to[QuoteReq](req.body) ! {
-        send_error(req, res, 400, "invalid json", hdrs)
+        send_error(res, 400, "invalid json", req_id)
         return
     }
     if payload.items.length == 0 || payload.items.length > 100 {
-        send_error(req, res, 400, "items must contain between 1 and 100 entries", hdrs)
+        send_error(res, 400, "items must contain between 1 and 100 entries", req_id)
         return
     }
 
@@ -484,7 +483,7 @@ fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: ht
 
     each payload.items as item {
         if item.sku.trim().length == 0 || item.qty <= 0 || item.unit_price_cents <= 0 {
-            send_error(req, res, 400, "invalid line item", hdrs)
+            send_error(res, 400, "invalid line item", req_id)
             return
         }
         let line_total = item.qty * item.unit_price_cents
@@ -502,11 +501,11 @@ fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: ht
     if payload.customer_tier == "vip" : tier_discount = subtotal_cents * 5 / 100
     else if payload.customer_tier == "plus" : tier_discount = subtotal_cents * 2 / 100
 
-    let coupon = req.query_param("coupon") ! ""
+    let coupon = req.query_param_view("coupon") ! ""
     let coupon_discount: int = 0
-    if coupon == "SAVE10" : coupon_discount = subtotal_cents * 10 / 100
-    else if coupon == "SAVE20" : coupon_discount = subtotal_cents * 20 / 100
-    else if coupon == "FLAT500" : coupon_discount = subtotal_cents < 500 ? subtotal_cents : 500
+    if coupon.equals("SAVE10") : coupon_discount = subtotal_cents * 10 / 100
+    else if coupon.equals("SAVE20") : coupon_discount = subtotal_cents * 20 / 100
+    else if coupon.equals("FLAT500") : coupon_discount = subtotal_cents < 500 ? subtotal_cents : 500
 
     let discount_cents = tier_discount + coupon_discount
     if discount_cents > subtotal_cents : discount_cents = subtotal_cents
@@ -519,10 +518,10 @@ fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: ht
     let tax_cents = taxable_after_discount * tax_bps / 10000
     let total_cents = subtotal_cents - discount_cents + tax_cents
 
-    let currency = (req.query_param("currency") ! "USD").upper()
-    if currency.length == 0 : currency = "USD"
+    let cur_v = req.query_param_view("currency") ! ""
+    let currency = (cur_v.length == 0 || cur_v.equals("USD")) ? "USD" : cur_v.to_string().upper()
 
-    send_json_resp(req, res, QuoteResp {
+    send_json_resp(res, QuoteResp {
         region: region
         currency: currency
         item_count: item_count
@@ -531,12 +530,12 @@ fn handle_cart_quote(req: &http.RequestView, res: http.ResponseWriter, route: ht
         tax_cents: tax_cents
         total_cents: total_cents
         lines: lines
-    }, 200, hdrs)
+    }, 200, req_id)
 }
 
-fn handle_account_orders(req: &http.RequestView, res: http.ResponseWriter, hdrs: http.Headers) {
+fn handle_account_orders(req: &http.RequestView, res: http.ResponseWriter, req_id: String) {
     let customer_id = authenticate(req) ?? {
-        send_error(req, res, 401, "unauthorized", hdrs)
+        send_error(res, 401, "unauthorized", req_id)
         return
     }
     let limit = query_int(req, "limit", 10)
@@ -544,15 +543,15 @@ fn handle_account_orders(req: &http.RequestView, res: http.ResponseWriter, hdrs:
     else if limit > 25 : limit = 25
 
     let cust_res = (ctx.pg_pool.start(STMT_CUSTOMER) ! {
-        send_error(req, res, 500, "database error", hdrs)
+        send_error(res, 500, "database error", req_id)
         return
     }).arg(customer_id).run() ! {
-        send_error(req, res, 500, "database error", hdrs)
+        send_error(res, 500, "database error", req_id)
         return
     }
     defer cust_res.release()
     if !cust_res.next_row() {
-        send_error(req, res, 404, "customer not found", hdrs)
+        send_error(res, 404, "customer not found", req_id)
         return
     }
     let customer = CustomerProfile {
@@ -564,10 +563,10 @@ fn handle_account_orders(req: &http.RequestView, res: http.ResponseWriter, hdrs:
     }
 
     let ord_res = (ctx.pg_pool.start(STMT_ACCOUNT_ORDERS) ! {
-        send_error(req, res, 500, "database error", hdrs)
+        send_error(res, 500, "database error", req_id)
         return
     }).arg(customer_id).arg(limit).run() ! {
-        send_error(req, res, 500, "database error", hdrs)
+        send_error(res, 500, "database error", req_id)
         return
     }
     defer ord_res.release()
@@ -584,42 +583,42 @@ fn handle_account_orders(req: &http.RequestView, res: http.ResponseWriter, hdrs:
         })
     }
 
-    send_json_resp(req, res, AccountOrdersResp {
+    send_json_resp(res, AccountOrdersResp {
         customer: customer
         orders: orders
-    }, 200, hdrs)
+    }, 200, req_id)
 }
 
-fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: http.Headers) {
+fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, req_id: String) {
     let customer_id = authenticate(req) ?? {
-        send_error(req, res, 401, "unauthorized", hdrs)
+        send_error(res, 401, "unauthorized", req_id)
         return
     }
 
     let payload = json.decode_to[CreateOrderReq](req.body) ! {
-        send_error(req, res, 400, "invalid json", hdrs)
+        send_error(res, 400, "invalid json", req_id)
         return
     }
     if payload.items.length == 0 || payload.items.length > 50 {
-        send_error(req, res, 400, "invalid items", hdrs)
+        send_error(res, 400, "invalid items", req_id)
         return
     }
     each payload.items as it {
         if it.product_id <= 0 || it.quantity <= 0 {
-            send_error(req, res, 400, "invalid item", hdrs)
+            send_error(res, 400, "invalid item", req_id)
             return
         }
     }
     let rev = payload.review
     if isset(rev) {
         if rev.product_id <= 0 || rev.rating < 1 || rev.rating > 5 || rev.title.trim().length == 0 {
-            send_error(req, res, 400, "invalid review", hdrs)
+            send_error(res, 400, "invalid review", req_id)
             return
         }
     }
 
     let db = ctx.tx_pool.get() ! {
-        send_error(req, res, 500, "database unavailable", hdrs)
+        send_error(res, 500, "database unavailable", req_id)
         return
     }
     let discarded = false
@@ -630,7 +629,7 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
     db.begin() ! {
         ctx.tx_pool.discard(db)
         discarded = true
-        send_error(req, res, 500, "begin tx failed", hdrs)
+        send_error(res, 500, "begin tx failed", req_id)
         return
     }
 
@@ -643,15 +642,15 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
         "pids" => sql.Value.of_list(pid_list)
     }) ! {
         db.rollback() _
-        send_error(req, res, 500, "product lookup failed", hdrs)
+        send_error(res, 500, "product lookup failed", req_id)
         return
     }
 
-    let prices = Map[int]{}
+    let prices = HashMap[int, int].new(price_rows.length)
     each price_rows as row {
         let id = (row.get("id") ! sql.Value.null()).to_int()
         let price = (row.get("price_cents") ! sql.Value.null()).to_int()
-        prices.set("" + id, price)
+        prices.set(id, price)
     }
 
     let total_cents: int = 0
@@ -660,9 +659,9 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
     let item_prices = Array[int].new(payload.items.length)
 
     each payload.items as it {
-        let unit_price = prices.get("" + it.product_id) ! {
+        let unit_price = prices.get(it.product_id) ! {
             db.rollback() _
-            send_error(req, res, 404, "product not found", hdrs)
+            send_error(res, 404, "product not found", req_id)
             return
         }
         total_cents += unit_price * it.quantity
@@ -679,19 +678,19 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
         match E {
             .constraint(_, sqlstate, _) => {
                 if sqlstate == "23503" {
-                    send_error(req, res, 404, "customer not found", hdrs)
+                    send_error(res, 404, "customer not found", req_id)
                     return
                 }
             }
             default => {}
         }
-        send_error(req, res, 500, "insert order failed", hdrs)
+        send_error(res, 500, "insert order failed", req_id)
         return
     }
 
     if !isset(order_row) {
         db.rollback() _
-        send_error(req, res, 500, "insert order returned no row", hdrs)
+        send_error(res, 500, "insert order returned no row", req_id)
         return
     }
     let order_id = (order_row.get("id") ! sql.Value.null()).to_int()
@@ -706,7 +705,7 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
         }
     ) ! {
         db.rollback() _
-        send_error(req, res, 500, "insert order_items failed", hdrs)
+        send_error(res, 500, "insert order_items failed", req_id)
         return
     }
 
@@ -726,13 +725,13 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
             match E {
                 .constraint(_, sqlstate, _) => {
                     if sqlstate == "23503" {
-                        send_error(req, res, 404, "review product not found", hdrs)
+                        send_error(res, 404, "review product not found", req_id)
                         return
                     }
                 }
                 default => {}
             }
-            send_error(req, res, 500, "insert review failed", hdrs)
+            send_error(res, 500, "insert review failed", req_id)
             return
         }
         review_created = true
@@ -741,18 +740,18 @@ fn handle_create_order(req: &http.RequestView, res: http.ResponseWriter, hdrs: h
     db.commit() ! {
         ctx.tx_pool.discard(db)
         discarded = true
-        send_error(req, res, 500, "commit failed", hdrs)
+        send_error(res, 500, "commit failed", req_id)
         return
     }
 
-    send_json_resp(req, res, CreateOrderResp {
+    send_json_resp(res, CreateOrderResp {
         order_id: order_id
         customer_id: customer_id
         status: "confirmed"
         item_count: payload.items.length.to(int)
         total_cents: total_cents
         review_created: review_created
-    }, 201, hdrs)
+    }, 201, req_id)
 }
 
 fn fetch_category_report(slug: String, min_price: int, sort_mode: String, page: int, limit: int) ?CategoryReportResp !postgres.Error {
@@ -818,8 +817,8 @@ fn parse_category_params(req: &http.RequestView) CategoryParams {
     let min_price = query_int(req, "min_price", 0)
     if min_price < 0 : min_price = 0
 
-    let sort_raw = req.query_param("sort") ! "price"
-    let sort_mode = sort_raw == "default" ? "default" : "price"
+    let sort_raw = req.query_param_view("sort") ! ""
+    let sort_mode = sort_raw.equals("default") ? "default" : "price"
 
     let page = query_int(req, "page", 1)
     if page < 1 : page = 1
@@ -836,37 +835,37 @@ fn parse_category_params(req: &http.RequestView) CategoryParams {
     }
 }
 
-fn handle_category_report(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], hdrs: http.Headers) {
+fn handle_category_report(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], req_id: String) {
     let slug = route.param(req.path, "slug") ! {
-        send_error(req, res, 404, "category not found", hdrs)
+        send_error(res, 404, "category not found", req_id)
         return
     }
     let qp = parse_category_params(req)
 
     let rep = fetch_category_report(slug, qp.min_price, qp.sort_mode, qp.page, qp.limit) ! {
-        send_error(req, res, 500, "database error", hdrs)
+        send_error(res, 500, "database error", req_id)
         return
     }
     if !isset(rep) {
-        send_error(req, res, 404, "category not found", hdrs)
+        send_error(res, 404, "category not found", req_id)
         return
     }
-    send_json_resp(req, res, rep, 200, hdrs)
+    send_json_resp(res, rep, 200, req_id)
 }
 
-fn handle_category_page(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], hdrs: http.Headers) {
+fn handle_category_page(req: &http.RequestView, res: http.ResponseWriter, route: http.Route[RouteId], req_id: String) {
     let slug = route.param(req.path, "slug") ! {
-        res.send("<h1>404 - Category Not Found</h1>", 404, "text/html; charset=utf-8", hdrs)
+        res.send("<h1>404 - Category Not Found</h1>", 404, "text/html; charset=utf-8", response_headers(req_id))
         return
     }
     let qp = parse_category_params(req)
 
     let rep = fetch_category_report(slug, qp.min_price, qp.sort_mode, qp.page, qp.limit) ! {
-        res.send("database error", 500, "text/plain; charset=utf-8", hdrs)
+        res.send("database error", 500, "text/plain; charset=utf-8", response_headers(req_id))
         return
     }
     if !isset(rep) {
-        res.send("<h1>404 - Category Not Found</h1>", 404, "text/html; charset=utf-8", hdrs)
+        res.send("<h1>404 - Category Not Found</h1>", 404, "text/html; charset=utf-8", response_headers(req_id))
         return
     }
 
@@ -903,27 +902,28 @@ fn handle_category_page(req: &http.RequestView, res: http.ResponseWriter, route:
         products: view_rows
     }
 
-    let out = ByteBuffer.new(8192)
+    let out = ctx.render_buf
+    out.clear()
     ctx.views.render_into("category.html", data, out) ! {
-        res.send("template render error", 500, "text/plain; charset=utf-8", hdrs)
+        res.send("template render error", 500, "text/plain; charset=utf-8", response_headers(req_id))
         return
     }
-    send_body_maybe_gzip(req, res, out, 200, "text/html; charset=utf-8", hdrs)
+    res.send(out, 200, "text/html; charset=utf-8", response_headers(req_id))
 }
 
 fn dispatch(req: &http.RequestView, res: http.ResponseWriter) {
-    let hdrs = build_headers(req)
+    let req_id = extract_request_id(req)
     let route = ctx.router.find(req.method, req.path) ! {
-        send_error(req, res, 404, "not found", hdrs)
+        send_error(res, 404, "not found", req_id)
         return
     }
     match route.handler {
-        RouteId.health => handle_health(req, res, hdrs)
-        RouteId.cart_quote => handle_cart_quote(req, res, route, hdrs)
-        RouteId.account_orders => handle_account_orders(req, res, hdrs)
-        RouteId.create_order => handle_create_order(req, res, hdrs)
-        RouteId.category_report => handle_category_report(req, res, route, hdrs)
-        RouteId.category_page => handle_category_page(req, res, route, hdrs)
+        RouteId.health => handle_health(res, req_id)
+        RouteId.cart_quote => handle_cart_quote(req, res, route, req_id)
+        RouteId.account_orders => handle_account_orders(req, res, req_id)
+        RouteId.create_order => handle_create_order(req, res, req_id)
+        RouteId.category_report => handle_category_report(req, res, route, req_id)
+        RouteId.category_page => handle_category_page(req, res, route, req_id)
     }
 }
 
@@ -938,6 +938,7 @@ fn main() {
     let server = http.Server.new("0.0.0.0", port, dispatch)
     server.show_info = false
     server.http2 = true
+    server.compress = true
     server.tls(tls_cert, tls_key) ! {
         println("Failed to configure TLS: %{E}")
         return

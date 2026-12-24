@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T14:32:52Z",
+  "timestamp": "2026-12-24T15:36:50Z",
   "section": "http",
   "mode": "mixed_production_h2_tls",
   "load_generator": "k6",
@@ -11,10 +11,11 @@
     "jwt_acid_checkout": 0.1
   },
   "weights": {
-    "rps": 0.65,
+    "rps": 0.6,
     "p95": 0.15,
     "memory": 0.1,
-    "loc": 0.1
+    "loc": 0.1,
+    "gzip": 0.05
   },
   "config": {
     "cpus": "4",
@@ -25,6 +26,71 @@
     "duration_sec": 15.0
   },
   "entries": [
+    {
+      "meta": {
+        "name": "valk",
+        "language": "Valk",
+        "version": "nightly",
+        "framework": "valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template",
+        "libraries": {
+          "http": "valk:http (HTTP/2+TLS + compress) + github.com/0xlorenz/valk-web",
+          "json": "valk:json (decode_to + encode_into)",
+          "auth": "github.com/0xlorenz/valk-jwt (HmacVerifier HS256)",
+          "database": "github.com/0xlorenz/valk-postgres (PipelinePool) + github.com/0xlorenz/valk-sql",
+          "templates": "valk:template (Engine with @extend/@block/@yield/@include)"
+        },
+        "author": "0xlorenz"
+      },
+      "updated_at": "2026-12-24T15:35:34Z",
+      "config": {
+        "cpus": "4",
+        "memory": "1g",
+        "threads": 4,
+        "connections": 64,
+        "warmup_sec": 4.0,
+        "duration_sec": 15.0
+      },
+      "build_time_sec": 50.64442877424881,
+      "image_size_mb": 87.3462324142456,
+      "startup_ms": 5.922816693782806,
+      "verified": true,
+      "code": {
+        "code_sloc": 723,
+        "template_sloc": 89,
+        "total_sloc": 812,
+        "file_count": 5,
+        "loc_score": 100.0
+      },
+      "mixed": {
+        "requests": 104300,
+        "check_failures": 0,
+        "error_rate": 0.0,
+        "duration_sec": 15.0,
+        "rps": 6947.914060416171,
+        "p50_ms": 8.748622000000001,
+        "p95_ms": 19.014038649999986,
+        "p99_ms": 24.681202639999956,
+        "transfer_mb": 142.23421382904053,
+        "bytes_per_req": 1429.9461457334612,
+        "avg_rss_mb": 46.46181818181818,
+        "peak_rss_mb": 48.55,
+        "avg_cpu_pct": 43.70909090909091
+      },
+      "peak_rss_mb": 48.55,
+      "scores": {
+        "rps": 100.0,
+        "p95": 100.0,
+        "memory": 46.6529351184346,
+        "loc": 100.0,
+        "gzip": 95.36741214057508
+      },
+      "final_score": 94.43366411887222,
+      "gzip": {
+        "html_gzip_bytes": 1987,
+        "json_gzip_bytes": 1143,
+        "total_gzip_bytes": 3130
+      }
+    },
     {
       "meta": {
         "name": "rust",
@@ -40,7 +106,7 @@
         },
         "author": "0xlorenz"
       },
-      "updated_at": "2026-12-24T13:47:22Z",
+      "updated_at": "2026-12-24T15:25:56Z",
       "config": {
         "cpus": "4",
         "memory": "1g",
@@ -49,97 +115,46 @@
         "warmup_sec": 4.0,
         "duration_sec": 15.0
       },
-      "build_time_sec": 50.24132247734815,
-      "image_size_mb": 86.49540996551514,
-      "startup_ms": 30.296760611236095,
+      "build_time_sec": 50.569100147113204,
+      "image_size_mb": 86.49522686004639,
+      "startup_ms": 34.56656401976943,
       "verified": true,
       "code": {
-        "code_sloc": 817,
+        "code_sloc": 818,
         "template_sloc": 89,
-        "total_sloc": 906,
+        "total_sloc": 907,
         "file_count": 5,
-        "loc_score": 89.1832229580574
+        "loc_score": 89.52590959206174
       },
       "mixed": {
-        "requests": 110004,
+        "requests": 101045,
         "check_failures": 0,
         "error_rate": 0.0,
         "duration_sec": 15.0,
-        "rps": 7329.289887949321,
-        "p50_ms": 7.999091,
-        "p95_ms": 19.12751334999999,
-        "p99_ms": 26.844265840000006,
-        "transfer_mb": 167.76808738708496,
-        "avg_rss_mb": 14.931000000000001,
-        "peak_rss_mb": 15.61,
-        "avg_cpu_pct": 60.141
+        "rps": 6733.186521156146,
+        "p50_ms": 8.58484,
+        "p95_ms": 21.193060199999973,
+        "p99_ms": 29.072504839999993,
+        "transfer_mb": 153.95601749420166,
+        "bytes_per_req": 1597.6504032856649,
+        "avg_rss_mb": 19.994,
+        "peak_rss_mb": 22.65,
+        "avg_cpu_pct": 57.952999999999996
       },
-      "peak_rss_mb": 15.61,
+      "peak_rss_mb": 22.65,
       "scores": {
-        "rps": 100.0,
-        "p95": 99.96984736126197,
+        "rps": 96.90946754100808,
+        "p95": 89.71823073479501,
         "memory": 100.0,
-        "loc": 89.1832229580574
+        "loc": 89.52590959206174,
+        "gzip": 77.37169517884914
       },
-      "final_score": 98.91379939999503
-    },
-    {
-      "meta": {
-        "name": "valk",
-        "language": "Valk",
-        "version": "0.12.1",
-        "framework": "valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template",
-        "libraries": {
-          "http": "valk:http + github.com/0xlorenz/valk-web + valk:compress",
-          "json": "valk:json (decode_to + encode_into)",
-          "auth": "github.com/0xlorenz/valk-jwt (HmacVerifier HS256)",
-          "database": "github.com/0xlorenz/valk-postgres (PipelinePool) + github.com/0xlorenz/valk-sql",
-          "templates": "valk:template (Engine with @extend/@block/@yield/@include)"
-        },
-        "author": "0xlorenz"
-      },
-      "updated_at": "2026-12-24T14:31:38Z",
-      "config": {
-        "cpus": "4",
-        "memory": "1g",
-        "threads": 4,
-        "connections": 64,
-        "warmup_sec": 4.0,
-        "duration_sec": 15.0
-      },
-      "build_time_sec": 50.289915850851685,
-      "image_size_mb": 87.35862255096436,
-      "startup_ms": 10.294041130691767,
-      "verified": true,
-      "code": {
-        "code_sloc": 719,
-        "template_sloc": 89,
-        "total_sloc": 808,
-        "file_count": 5,
-        "loc_score": 100.0
-      },
-      "mixed": {
-        "requests": 101722,
-        "check_failures": 0,
-        "error_rate": 0.0,
-        "duration_sec": 15.0,
-        "rps": 6776.776718372752,
-        "p50_ms": 9.047282,
-        "p95_ms": 19.121745899999997,
-        "p99_ms": 24.15940515999999,
-        "transfer_mb": 133.37535762786865,
-        "avg_rss_mb": 47.262,
-        "peak_rss_mb": 48.04,
-        "avg_cpu_pct": 67.854
-      },
-      "peak_rss_mb": 48.04,
-      "scores": {
-        "rps": 92.46157297605323,
-        "p95": 100.0,
-        "memory": 32.49375520399667,
-        "loc": 100.0
-      },
-      "final_score": 88.34939795483427
+      "final_score": 94.42459085297274,
+      "gzip": {
+        "html_gzip_bytes": 2433,
+        "json_gzip_bytes": 1425,
+        "total_gzip_bytes": 3858
+      }
     },
     {
       "meta": {
@@ -156,7 +171,7 @@
         },
         "author": "0xlorenz"
       },
-      "updated_at": "2026-12-24T13:44:18Z",
+      "updated_at": "2026-12-24T15:25:08Z",
       "config": {
         "cpus": "4",
         "memory": "1g",
@@ -165,39 +180,46 @@
         "warmup_sec": 4.0,
         "duration_sec": 15.0
       },
-      "build_time_sec": 27.754164001904428,
-      "image_size_mb": 92.4232816696167,
-      "startup_ms": 13.434962835162878,
+      "build_time_sec": 24.812819701153785,
+      "image_size_mb": 92.8256254196167,
+      "startup_ms": 6.902921013534069,
       "verified": true,
       "code": {
-        "code_sloc": 720,
+        "code_sloc": 727,
         "template_sloc": 89,
-        "total_sloc": 809,
+        "total_sloc": 816,
         "file_count": 5,
-        "loc_score": 99.87639060568603
+        "loc_score": 99.50980392156863
       },
       "mixed": {
-        "requests": 86414,
+        "requests": 91395,
         "check_failures": 0,
         "error_rate": 0.0,
         "duration_sec": 15.0,
-        "rps": 5757.4806846295505,
-        "p50_ms": 10.190955,
-        "p95_ms": 23.973767349999992,
-        "p99_ms": 31.355922229999976,
-        "transfer_mb": 104.45014953613281,
-        "avg_rss_mb": 92.13454545454546,
-        "peak_rss_mb": 99.44,
-        "avg_cpu_pct": 109.76
+        "rps": 6088.800757077869,
+        "p50_ms": 9.773464,
+        "p95_ms": 22.080607,
+        "p99_ms": 28.390951259999998,
+        "transfer_mb": 109.97364044189453,
+        "bytes_per_req": 1261.7289786093331,
+        "avg_rss_mb": 89.78099999999999,
+        "peak_rss_mb": 95.07,
+        "avg_cpu_pct": 128.222
       },
-      "peak_rss_mb": 99.44,
+      "peak_rss_mb": 95.07,
       "scores": {
-        "rps": 78.55441349230695,
-        "p95": 79.76112231688943,
-        "memory": 15.69790828640386,
-        "loc": 99.87639060568603
+        "rps": 87.63494631816384,
+        "p95": 86.11193818177185,
+        "memory": 23.824550331334805,
+        "loc": 99.50980392156863,
+        "gzip": 100.0
       },
-      "final_score": 74.58196700674193
+      "final_score": 82.83119394345444,
+      "gzip": {
+        "html_gzip_bytes": 1898,
+        "json_gzip_bytes": 1087,
+        "total_gzip_bytes": 2985
+      }
     }
   ]
 }

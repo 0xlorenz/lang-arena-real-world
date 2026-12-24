@@ -13,7 +13,7 @@
     },
     "author": "0xlorenz"
   },
-  "updated_at": "2026-12-24T13:47:22Z",
+  "updated_at": "2026-12-24T15:25:56Z",
   "config": {
     "cpus": "4",
     "memory": "1g",
@@ -22,32 +22,38 @@
     "warmup_sec": 4.0,
     "duration_sec": 15.0
   },
-  "build_time_sec": 50.24132247734815,
-  "image_size_mb": 86.49540996551514,
-  "startup_ms": 30.296760611236095,
+  "build_time_sec": 50.569100147113204,
+  "image_size_mb": 86.49522686004639,
+  "startup_ms": 34.56656401976943,
   "verified": true,
   "code": {
-    "code_sloc": 817,
+    "code_sloc": 818,
     "template_sloc": 89,
-    "total_sloc": 906,
+    "total_sloc": 907,
     "file_count": 5,
     "loc_score": 0.0
   },
   "mixed": {
-    "requests": 110004,
+    "requests": 101045,
     "check_failures": 0,
     "error_rate": 0.0,
     "duration_sec": 15.0,
-    "rps": 7329.289887949321,
-    "p50_ms": 7.999091,
-    "p95_ms": 19.12751334999999,
-    "p99_ms": 26.844265840000006,
-    "transfer_mb": 167.76808738708496,
-    "avg_rss_mb": 14.931000000000001,
-    "peak_rss_mb": 15.61,
-    "avg_cpu_pct": 60.141
+    "rps": 6733.186521156146,
+    "p50_ms": 8.58484,
+    "p95_ms": 21.193060199999973,
+    "p99_ms": 29.072504839999993,
+    "transfer_mb": 153.95601749420166,
+    "bytes_per_req": 1597.6504032856649,
+    "avg_rss_mb": 19.994,
+    "peak_rss_mb": 22.65,
+    "avg_cpu_pct": 57.952999999999996
   },
-  "peak_rss_mb": 15.61,
+  "peak_rss_mb": 22.65,
   "scores": {},
-  "final_score": 0.0
+  "final_score": 0.0,
+  "gzip": {
+    "html_gzip_bytes": 2433,
+    "json_gzip_bytes": 1425,
+    "total_gzip_bytes": 3858
+  }
 }

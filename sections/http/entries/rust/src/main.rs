@@ -907,8 +907,9 @@ async fn category_page(
         products,
     };
 
-    match tmpl.render() {
-        Ok(html) => HttpResponse::Ok()
+    let mut html = String::with_capacity(16384);
+    match tmpl.render_into(&mut html) {
+        Ok(()) => HttpResponse::Ok()
             .content_type("text/html; charset=utf-8")
             .body(html),
         Err(_) => HttpResponse::InternalServerError().body("template render error"),

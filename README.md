@@ -20,11 +20,11 @@ Traditional language benchmarks often reward tricks you would never ship in prod
 <!-- SCORES:HTTP:START -->
 _Updated 2026-12-24 — Unified mixed production traffic over **HTTPS / HTTP/2** (`4` CPUs, `1g` RAM, 64 concurrent VUs, 15s via `k6`): 45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote, 10% JWT Account Orders, 10% JWT ACID Checkout._
 
-| Rank | Entry | Stack | **Final** | **Mixed RPS (65%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | CPU | Startup |
-| ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **98.9** | **7329/s** | 8.00 ms | **19.13 ms** | 26.84 ms | **15.6 MB** | 906 | 60% | 30 ms |
-| 2 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **88.3** | **6777/s** | 9.05 ms | **19.12 ms** | 24.16 ms | **48.0 MB** | 808 | 68% | 10 ms |
-| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **74.6** | **5757/s** | 10.19 ms | **23.97 ms** | 31.36 ms | **99.4 MB** | 809 | 110% | 13 ms |
+| Rank | Entry | Stack | **Final** | **Mixed RPS (60%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | **Gzip (5%)** | CPU | Startup |
+| ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | **valk** | valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template | **94.4** | **6948/s** | 8.75 ms | **19.01 ms** | 24.68 ms | **48.5 MB** | 812 | 3,130 B | 44% | 6 ms |
+| 2 | **rust** | ntex 4 (HTTP/2+TLS) + jsonwebtoken + tokio-postgres + askama | **94.4** | **6733/s** | 8.58 ms | **21.19 ms** | 29.07 ms | **22.6 MB** | 907 | 3,858 B | 58% | 35 ms |
+| 3 | **go** | net/http (HTTP/2+TLS) + golang-jwt/v5 + pgx/v5 + jet/v6 | **82.8** | **6089/s** | 9.77 ms | **22.08 ms** | 28.39 ms | **95.1 MB** | 816 | 2,985 B | 128% | 7 ms |
 <!-- SCORES:HTTP:END -->
 
 Full telemetry (latency p50/p95/p99, RSS memory, CPU, SLOC breakdown, and per-entry JSON) is stored in [`sections/http/results/`](sections/http/results/latest.md).
@@ -53,7 +53,7 @@ Scores are read live from `sections/*/results/latest.json` and `sections/*/resul
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Rust** | `ntex 4` (HTTP/2+TLS + `Compress` + `DefaultHeaders`) | `serde_json` | `jsonwebtoken` | `tokio-postgres` (pipelined) + `deadpool-postgres` | `askama` |
 | **Go** | `net/http` (native HTTP/2+TLS + `compress/gzip`) | `goccy/go-json` | `golang-jwt/jwt/v5` | `pgx/v5/pgxpool` | `CloudyKit/jet/v6` |
-| **Valk** | `valk:http` (native HTTP/2+TLS) + `valk-web` + `valk:compress` | `valk:json` | `valk-jwt` | `valk-postgres` (`PipelinePool`) + `valk-sql` | `valk:template` |
+| **Valk** | `valk:http` (native HTTP/2+TLS + `compress`) + `valk-web` | `valk:json` | `valk-jwt` | `valk-postgres` (`PipelinePool`) + `valk-sql` | `valk:template` |
 
 ## Languages Not Yet Included
 

@@ -2,10 +2,10 @@
   "meta": {
     "name": "valk",
     "language": "Valk",
-    "version": "0.12.1",
+    "version": "nightly",
     "framework": "valk:http (HTTP/2+TLS) + valk-web + valk-jwt + valk-postgres + valk:template",
     "libraries": {
-      "http": "valk:http + github.com/0xlorenz/valk-web + valk:compress",
+      "http": "valk:http (HTTP/2+TLS + compress) + github.com/0xlorenz/valk-web",
       "json": "valk:json (decode_to + encode_into)",
       "auth": "github.com/0xlorenz/valk-jwt (HmacVerifier HS256)",
       "database": "github.com/0xlorenz/valk-postgres (PipelinePool) + github.com/0xlorenz/valk-sql",
@@ -13,7 +13,7 @@
     },
     "author": "0xlorenz"
   },
-  "updated_at": "2026-12-24T14:31:38Z",
+  "updated_at": "2026-12-24T15:35:34Z",
   "config": {
     "cpus": "4",
     "memory": "1g",
@@ -22,32 +22,38 @@
     "warmup_sec": 4.0,
     "duration_sec": 15.0
   },
-  "build_time_sec": 50.289915850851685,
-  "image_size_mb": 87.35862255096436,
-  "startup_ms": 10.294041130691767,
+  "build_time_sec": 50.64442877424881,
+  "image_size_mb": 87.3462324142456,
+  "startup_ms": 5.922816693782806,
   "verified": true,
   "code": {
-    "code_sloc": 719,
+    "code_sloc": 723,
     "template_sloc": 89,
-    "total_sloc": 808,
+    "total_sloc": 812,
     "file_count": 5,
     "loc_score": 0.0
   },
   "mixed": {
-    "requests": 101722,
+    "requests": 104300,
     "check_failures": 0,
     "error_rate": 0.0,
     "duration_sec": 15.0,
-    "rps": 6776.776718372752,
-    "p50_ms": 9.047282,
-    "p95_ms": 19.121745899999997,
-    "p99_ms": 24.15940515999999,
-    "transfer_mb": 133.37535762786865,
-    "avg_rss_mb": 47.262,
-    "peak_rss_mb": 48.04,
-    "avg_cpu_pct": 67.854
+    "rps": 6947.914060416171,
+    "p50_ms": 8.748622000000001,
+    "p95_ms": 19.014038649999986,
+    "p99_ms": 24.681202639999956,
+    "transfer_mb": 142.23421382904053,
+    "bytes_per_req": 1429.9461457334612,
+    "avg_rss_mb": 46.46181818181818,
+    "peak_rss_mb": 48.55,
+    "avg_cpu_pct": 43.70909090909091
   },
-  "peak_rss_mb": 48.04,
+  "peak_rss_mb": 48.55,
   "scores": {},
-  "final_score": 0.0
+  "final_score": 0.0,
+  "gzip": {
+    "html_gzip_bytes": 1987,
+    "json_gzip_bytes": 1143,
+    "total_gzip_bytes": 3130
+  }
 }

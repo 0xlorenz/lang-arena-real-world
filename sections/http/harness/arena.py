@@ -33,10 +33,11 @@ PG_DSN_IN_NET = f"postgres://arena:arena@{PG_CONTAINER}:5432/arena?sslmode=disab
 JWT_SECRET = "arena-real-world-jwt-secret-key-2026"
 K6_IMAGE = "grafana/k6:latest"
 
-WEIGHT_RPS = 0.65
+WEIGHT_RPS = 0.60
 WEIGHT_P95 = 0.15
 WEIGHT_MEM = 0.10
 WEIGHT_LOC = 0.10
+WEIGHT_GZIP = 0.05
 
 SKIP_DIRS = {"vendor", "target", "node_modules", ".git", "dist", "bin", "build", ".cache"}
 CODE_EXTS = {
@@ -418,7 +419,7 @@ def verify_http2_tls(base_url: str) -> None:
     assert ver in ("2", "3"), f"HTTP/2 or HTTP/3 over TLS is REQUIRED by rules, but negotiated HTTP/{ver}"
 
 
-def verify_entry(base_url: str, dc: DockerController) -> None:
+def verify_entry(base_url: str, dc: DockerController) -> dict[str, int]:
     # 0. Verify HTTP/2 or HTTP/3 over TLS (ALPN h2/h3)
     verify_http2_tls(base_url)
 
@@ -541,6 +542,7 @@ def verify_entry(base_url: str, dc: DockerController) -> None:
     )
     assert st == 200, f"catalog report expected 200, got {st}"
     assert_security_headers(hdrs, expected_req_id="cat-json-1")
+    json_gzip_bytes = len(raw)
     rep = json.loads(maybe_gunzip(hdrs, raw, require_gzip=True))
     assert rep["category"]["slug"] == "electronics" and rep["category"]["name"] == "Electronics"
     prods = rep["products"]
@@ -561,6 +563,7 @@ def verify_entry(base_url: str, dc: DockerController) -> None:
     )
     assert st == 200 and "text/html" in hdrs.get("content-type", "").lower()
     assert_security_headers(hdrs, expected_req_id="cat-html-1")
+    html_gzip_bytes = len(raw)
     html = maybe_gunzip(hdrs, raw, require_gzip=True).decode("utf-8", errors="replace")
     assert "<!doctype html>" in html.lower() and "<header" in html and "<main" in html and "<footer" in html
     assert "Electronics" in html and "SKU-000001" in html
@@ -570,6 +573,12 @@ def verify_entry(base_url: str, dc: DockerController) -> None:
 
     st, _, _ = http_req("GET", f"{base_url}/categories/does-not-exist")
     assert st == 404, f"unknown category page expected 404, got {st}"
+
+    return {
+        "html_gzip_bytes": html_gzip_bytes,
+        "json_gzip_bytes": json_gzip_bytes,
+        "total_gzip_bytes": html_gzip_bytes + json_gzip_bytes,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -659,6 +668,7 @@ def run_mixed_benchmark(
         "p95_ms": float(raw["p95_ms"]),
         "p99_ms": float(raw["p99_ms"]),
         "transfer_mb": float(raw.get("bytes", 0)) / (1024.0 * 1024.0),
+        "bytes_per_req": (float(raw.get("bytes", 0)) / reqs) if reqs > 0 else 0.0,
         "avg_rss_mb": avg_rss,
         "peak_rss_mb": peak_rss,
         "avg_cpu_pct": avg_cpu,
@@ -678,16 +688,22 @@ def compute_scores(report: dict[str, Any]) -> None:
     min_p95 = min((e["mixed"]["p95_ms"] for e in valid if e["mixed"]["p95_ms"] > 0), default=0.0)
     min_rss = min((e["mixed"]["peak_rss_mb"] for e in valid if e["mixed"]["peak_rss_mb"] > 0), default=0.0)
     min_sloc = min((int(e["code"]["total_sloc"]) for e in entries if int(e["code"]["total_sloc"]) > 0), default=0)
+    min_gzip = min(
+        (int(e.get("gzip", {}).get("total_gzip_bytes", 0)) for e in valid if int(e.get("gzip", {}).get("total_gzip_bytes", 0)) > 0),
+        default=0,
+    )
 
     for e in entries:
         m = e["mixed"]
         sloc = int(e["code"]["total_sloc"])
+        gz_total = int(e.get("gzip", {}).get("total_gzip_bytes", 0))
         ok = m["error_rate"] <= 0.001 and m["rps"] > 0
 
         rps_score = (m["rps"] / max_rps) * 100.0 if (ok and max_rps > 0) else 0.0
         p95_score = (min_p95 / m["p95_ms"]) * 100.0 if (ok and min_p95 > 0 and m["p95_ms"] > 0) else 0.0
         mem_score = (min_rss / m["peak_rss_mb"]) * 100.0 if (ok and min_rss > 0 and m["peak_rss_mb"] > 0) else 0.0
         loc_score = (min_sloc / sloc) * 100.0 if (min_sloc > 0 and sloc > 0) else 0.0
+        gzip_score = (min_gzip / gz_total) * 100.0 if (ok and min_gzip > 0 and gz_total > 0) else 0.0
 
         e["code"]["loc_score"] = loc_score
         e["peak_rss_mb"] = m["peak_rss_mb"]
@@ -696,12 +712,14 @@ def compute_scores(report: dict[str, Any]) -> None:
             "p95": p95_score,
             "memory": mem_score,
             "loc": loc_score,
+            "gzip": gzip_score,
         }
         e["final_score"] = (
             rps_score * WEIGHT_RPS
             + p95_score * WEIGHT_P95
             + mem_score * WEIGHT_MEM
             + loc_score * WEIGHT_LOC
+            + gzip_score * WEIGHT_GZIP
         )
 
     entries.sort(key=lambda x: x["final_score"], reverse=True)
@@ -709,15 +727,16 @@ def compute_scores(report: dict[str, Any]) -> None:
 
 def format_leaderboard_table(report: dict[str, Any]) -> str:
     lines = [
-        "| Rank | Entry | Stack | **Final** | **Mixed RPS (65%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | CPU | Startup |",
-        "| ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Rank | Entry | Stack | **Final** | **Mixed RPS (60%)** | p50 | **p95 (15%)** | p99 | **Peak RSS (10%)** | **SLOC (10%)** | **Gzip (5%)** | CPU | Startup |",
+        "| ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for idx, e in enumerate(report["entries"], 1):
         m = e["mixed"]
+        gz = int(e.get("gzip", {}).get("total_gzip_bytes", 0))
         lines.append(
             f"| {idx} | **{e['meta']['name']}** | {e['meta']['framework']} | **{e['final_score']:.1f}** "
             f"| **{m['rps']:.0f}/s** | {m['p50_ms']:.2f} ms | **{m['p95_ms']:.2f} ms** | {m['p99_ms']:.2f} ms "
-            f"| **{m['peak_rss_mb']:.1f} MB** | {e['code']['total_sloc']} | {m['avg_cpu_pct']:.0f}% | {e['startup_ms']:.0f} ms |"
+            f"| **{m['peak_rss_mb']:.1f} MB** | {e['code']['total_sloc']} | {gz:,} B | {m['avg_cpu_pct']:.0f}% | {e['startup_ms']:.0f} ms |"
         )
     return "\n".join(lines) + "\n"
 
@@ -731,19 +750,21 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         f"- **Workload:** Unified mixed production traffic (45% Storefront HTML+DB+gzip, 20% Catalog JSON+DB+gzip, 15% Cart Quote JSON, 10% JWT Account Orders+gzip, 10% JWT ACID Checkout)",
         f"- **Load Generator:** `grafana/k6` ({cfg['connections']} concurrent VUs, {cfg['warmup_sec']:.0f}s warmup + {cfg['duration_sec']:.0f}s measured)",
         f"- **Container Limits:** `{cfg['cpus']}` CPUs, `{cfg['memory']}` RAM (PostgreSQL 17 on tmpfs with `synchronous_commit=on`)",
-        "- **Final Score:** `65% Mixed RPS` + `15% p95 Tail Latency` + `10% Peak RSS Memory` + `10% Lines of Code (SLOC)`\n",
+        "- **Final Score:** `60% Mixed RPS` + `15% p95 Tail Latency` + `10% Peak RSS Memory` + `10% Lines of Code (SLOC)` + `5% Gzip Size (HTML+JSON)`\n",
         "## Overall Leaderboard\n",
         format_leaderboard_table(report),
         "## Score Breakdown & Packaging\n",
-        "| Entry | RPS Score | p95 Score | Memory Score | LOC Score | Code SLOC | Template SLOC | Total SLOC | Err % | Transfer | Image Size |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Entry | RPS Score | p95 Score | Mem Score | LOC Score | Gzip Score | HTML gz | JSON gz | Code SLOC | Tpl SLOC | Total SLOC | Err % | Transfer | Image Size |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for e in report["entries"]:
         sc = e["scores"]
         c = e["code"]
         m = e["mixed"]
+        gz = e.get("gzip", {})
         out.append(
-            f"| {e['meta']['name']} | {sc['rps']:.1f} | {sc['p95']:.1f} | {sc['memory']:.1f} | {sc['loc']:.1f} "
+            f"| {e['meta']['name']} | {sc['rps']:.1f} | {sc['p95']:.1f} | {sc['memory']:.1f} | {sc['loc']:.1f} | {sc.get('gzip', 0.0):.1f} "
+            f"| {gz.get('html_gzip_bytes', 0):,} B | {gz.get('json_gzip_bytes', 0):,} B "
             f"| {c['code_sloc']} | {c['template_sloc']} | **{c['total_sloc']}** "
             f"| {m['error_rate'] * 100:.2f}% | {m['transfer_mb']:.1f} MB | {e['image_size_mb']:.1f} MB |"
         )
@@ -805,6 +826,7 @@ def publish_merged(repo_root: Path, results_dir: Path, rep_cfg: dict[str, Any], 
             "p95": WEIGHT_P95,
             "memory": WEIGHT_MEM,
             "loc": WEIGHT_LOC,
+            "gzip": WEIGHT_GZIP,
         },
         "config": rep_cfg,
         "entries": entries,
@@ -960,9 +982,13 @@ def main() -> None:
                 )
 
                 print("[3/4] Running HTTP/2+TLS, JWT auth, gzip, security headers & XSS checks...")
-                verify_entry(host_url, dc)
+                gzip_stats = verify_entry(host_url, dc)
+                entry_res["gzip"] = gzip_stats
                 entry_res["verified"] = True
-                print("      All HTTP/2+TLS & correctness checks PASSED!")
+                print(
+                    f"      All HTTP/2+TLS & correctness checks PASSED! "
+                    f"(gzip: HTML={gzip_stats['html_gzip_bytes']:,} B, JSON={gzip_stats['json_gzip_bytes']:,} B, total={gzip_stats['total_gzip_bytes']:,} B)"
+                )
 
                 dc.reset_database()
 

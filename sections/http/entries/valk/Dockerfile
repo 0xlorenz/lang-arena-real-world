@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim AS builder
 
-ARG VALK_VERSION=0.12.1
+ARG VALK_VERSION=nightly
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl git tar libc6-dev \
